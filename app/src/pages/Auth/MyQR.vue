@@ -19,7 +19,7 @@
 
       <div class="mt-8 text-center">
         <p class="text-zinc-400 text-sm mb-1">Nume Student</p>
-        <p class="text-xl font-bold text-white">{{ auth.user?.name }}</p>
+        <p class="text-xl font-bold text-white">{{ auth.user?.nume }}</p>
         <div class="mt-4 px-4 py-2 bg-zinc-950 rounded-full border border-zinc-800">
            <p class="text-amber-500 font-mono font-bold tracking-widest text-sm">
              {{ studentId }}
@@ -45,6 +45,6 @@ const auth = useAuthStore();
 
 
 const studentId = computed(() => {
-  return auth.user?.student_id || "GUEST";
+  return auth.user?.username || "GUEST";
 });
 </script>

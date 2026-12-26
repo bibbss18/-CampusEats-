@@ -31,6 +31,9 @@ services:
     # user: 1000:1000
     volumes:
       - ./:/campuseats
+      # node_modules trăiește în container, nu pe calculator: fără volumul
+      # ăsta, montarea proiectului ar acoperi dependențele instalate.
+      - api_node_modules:/campuseats/api/node_modules
     ports:
       - "3000:3000"
     environment:
@@ -51,6 +54,7 @@ services:
     # user: 1000:1000
     volumes:
       - ./:/campuseats
+      - app_node_modules:/campuseats/app/node_modules
     ports:
       - "5173:5173"
     environment:
@@ -72,4 +76,8 @@ services:
 
 volumes:
   mysql_data:
+    driver: local
+  api_node_modules:
+    driver: local
+  app_node_modules:
     driver: local

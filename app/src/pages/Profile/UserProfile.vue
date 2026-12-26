@@ -6,7 +6,7 @@
           <i class="bi bi-person-fill text-4xl text-amber-500"></i>
         </div>
         <h1 class="text-2xl font-black uppercase tracking-tighter">{{ authStore.user?.nume }}</h1>
-        <p class="text-zinc-500 text-xs font-bold uppercase tracking-widest">Student ID: {{ authStore.user?.student_id }}</p>
+        <p class="text-zinc-500 text-xs font-bold uppercase tracking-widest">Student ID: {{ authStore.user?.username }}</p>
       </header>
 
       <div class="space-y-4">

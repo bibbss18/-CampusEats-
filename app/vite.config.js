@@ -8,7 +8,11 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     include: ['src/tests/**/*.test.js'],
-    pool: 'vmThreads'
+    pool: 'vmThreads',
+     coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html']
+    }
   },
   cacheDir: '/tmp/vite-cache',
   plugins: [

@@ -43,6 +43,7 @@
 import { ref, onMounted, onUnmounted, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { Html5QrcodeScanner } from "html5-qrcode";
+import { apiFetch } from "@/lib/api.js";
 
 const router = useRouter();
 const staffName = sessionStorage.getItem('staffName') || 'Angajat';
@@ -77,9 +78,8 @@ const onScanSuccess = async (decodedText) => {
   }
 
   try {
-    const response = await fetch('http://localhost:3000/api/meals/scan', {
+    const response = await apiFetch('http://localhost:3000/api/meals/scan', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         student_id: decodedText,
         meal_type: currentMeal

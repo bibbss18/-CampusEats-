@@ -13,7 +13,7 @@ router.post('/login', async (req, res) => {
         const student = await StudentProfile.findOne({ where: { student_id: username, pin } });
         if (student) {
             const payload = { id: student.id, username: student.student_id, nume: student.nume, tipbon: student.tipbon, role: 'student' };
-            const token = jwt.sign(payload, JWT_SECRET, { expiresIn: '15m' });
+            const token = jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' });
             const refreshToken = jwt.sign(payload, JWT_REFRESH_SECRET, { expiresIn: '7d' });
             return res.json({ ...payload, token, refreshToken });
         }
@@ -21,7 +21,7 @@ router.post('/login', async (req, res) => {
         const staff = await StaffProfile.findOne({ where: { staff_id: username, pin } });
         if (staff) {
             const payload = { id: staff.id, username: staff.staff_id, nume: staff.nume, role: 'staff' };
-            const token = jwt.sign(payload, JWT_SECRET, { expiresIn: '15m' });
+            const token = jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' });
             const refreshToken = jwt.sign(payload, JWT_REFRESH_SECRET, { expiresIn: '7d' });
             return res.json({ ...payload, token, refreshToken });
         }
@@ -39,7 +39,7 @@ router.post('/refresh', (req, res) => {
     try {
         const decoded = jwt.verify(refreshToken, JWT_REFRESH_SECRET);
         const { iat, exp, ...payload } = decoded;
-        const newToken = jwt.sign(payload, JWT_SECRET, { expiresIn: '15m' });
+        const newToken = jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' });
         res.json({ token: newToken });
     } catch (error) {
         res.status(403).json({ error: 'Refresh token invalid.' });

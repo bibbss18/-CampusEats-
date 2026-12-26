@@ -107,7 +107,7 @@ const fetchDonations = async () => {
 const checkMealRestriction = (targetType) => {
   const target = targetType.toLowerCase();
   const hasOpposite = donations.value.some(d => {
-    const isMe = d.StudentId === auth.user.id;
+    const isMe = d.donor_id === auth.user.id || d.receiver_id === auth.user.id;
     const type = d.meal_type?.toLowerCase();
     if (isMe) {
       if (target.includes('cin') && type.includes('pranz')) return true;
@@ -140,9 +140,11 @@ const handleAction = async (actionType, payload) => {
 
   if (actionType === 'donate' || actionType === 'request') {
     body = {
-      StudentId: auth.user.id,
       meal_type: mealType,
-      status: actionType === 'donate' ? 'available' : 'requested'
+      status: actionType === 'donate' ? 'available' : 'requested',
+      ...(actionType === 'donate'
+        ? { donor_id: auth.user.id }
+        : { receiver_id: auth.user.id })
     };
   } else if (actionType === 'claim' || actionType === 'fulfill') {
     url = `http://localhost:3000/api/donations/${payload.id}`;
@@ -159,6 +161,10 @@ const handleAction = async (actionType, payload) => {
     if (res.ok) {
       Swal.fire({ title: 'Succes!', icon: 'success', background: '#09090b', color: '#fff' });
       fetchDonations();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      Swal.fire({ title: data.error || 'Eroare', icon: 'error', background: '#09090b', color: '#fff' });
+      fetchDonations();
     }
   } catch (err) {
     alert("Eroare la procesarea cererii.");
@@ -174,6 +180,6 @@ const cancelItem = async (id) => {
 
 onMounted(fetchDonations);
 
-const myActiveItems = computed(() => donations.value.filter(d => d.StudentId === auth.user?.id));
-const filteredMeals = computed(() => donations.value.filter(d => d.StudentId !== auth.user?.id && d.status !== 'claimed'));
+const myActiveItems = computed(() => donations.value.filter(d => d.donor_id === auth.user?.id || d.receiver_id === auth.user?.id));
+const filteredMeals = computed(() => donations.value.filter(d => d.donor_id !== auth.user?.id && d.receiver_id !== auth.user?.id && d.status !== 'claimed'));
 </script>

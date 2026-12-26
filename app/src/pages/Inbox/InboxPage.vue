@@ -47,8 +47,8 @@ const fetchNotifications = async () => {
     if (res.ok) {
       const data = await res.json();
       notifications.value = data
-        .filter(d => d.receiver_id !== null)
-        .map(d => ({ ...d, receiver_nume: d.receiver_nume || 'Un student' }));
+        .filter(d => d.donor_id === auth.user.id && d.receiver_id !== null)
+        .map(d => ({ ...d, receiver_nume: d.receiver_nume || d.receiver?.nume || 'Un student' }));
     }
   } catch (err) {
     console.error('Eroare fetch notifications:', err);

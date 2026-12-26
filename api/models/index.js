@@ -5,4 +5,10 @@ import { Meal } from './Meal.js';
 import { Donation } from './Donation.js';
 import { Log } from './Log.js';
 
+// O donație leagă doi studenți: donatorul și primitorul.
+Donation.belongsTo(StudentProfile, { as: 'donor', foreignKey: 'donor_id' });
+Donation.belongsTo(StudentProfile, { as: 'receiver', foreignKey: 'receiver_id' });
+StudentProfile.hasMany(Donation, { as: 'donationsGiven', foreignKey: 'donor_id' });
+StudentProfile.hasMany(Donation, { as: 'donationsReceived', foreignKey: 'receiver_id' });
+
 export { sequelize, StudentProfile, StaffProfile, Meal, Donation, Log };

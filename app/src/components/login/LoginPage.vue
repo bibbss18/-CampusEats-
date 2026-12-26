@@ -41,7 +41,7 @@ function handleNavigation(userData) {
 
   // IMPORTANT: Acum userData vine direct din API-ul nostru Node.js
   // conținând: id, email și role (student sau staff)
-  auth.setUser(userData); 
+ 
 
   if (userData.role === 'student') {
     router.push("/home");

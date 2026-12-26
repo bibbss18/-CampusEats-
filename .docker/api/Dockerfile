@@ -5,4 +5,6 @@ ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 ENV YARN_IGNORE_NODE=1
 
 WORKDIR /campuseats/api
-CMD ["yarn", "dev"]
+# Dependențele se instalează la pornire (în volumul node_modules din compose),
+# ca aplicația să pornească și când pe calculator nu există node_modules.
+CMD ["sh", "-c", "yarn install && yarn dev"]
