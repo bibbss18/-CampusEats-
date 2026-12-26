@@ -8,6 +8,7 @@ import MealRequests from '../pages/Requests/MealRequests.vue'
 import InboxPage from '../pages/Inbox/InboxPage.vue'
 import MyQR from '../pages/Auth/MyQR.vue'
 import WeeklyMenu from '../pages/Menu/WeeklyMenu.vue'
+import EditMenu from '../pages/Menu/EditMenu.vue'
 import StaffScanner from '../pages/Staff/StaffScanner.vue'
 
 
@@ -24,6 +25,7 @@ const routes = [
   { path: '/qr', name: 'qr', component: MyQR },
   { path: '/inbox', name: 'inbox', component: InboxPage },
   { path: '/menu', name: 'menu', component: WeeklyMenu },
+  { path: '/menu/edit', name: 'menu-edit', component: EditMenu, meta: { staffOnly: true } },
   { path: '/staff-scanner', name: 'staff-scanner', component: StaffScanner },
   { path: '/stats', name: 'stats', component: StatsPage },
   { path: '/profile', name: 'profile', component: UserProfile },
@@ -39,6 +41,7 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
   const auth = useAuthStore()
   if (!auth.user && to.name !== 'login') next({ name: 'login' })
+  else if (to.meta.staffOnly && auth.user?.role !== 'staff') next({ name: 'menu' })
   else next()
 })
 

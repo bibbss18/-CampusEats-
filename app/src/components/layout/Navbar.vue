@@ -15,7 +15,12 @@
       </RouterLink>
 
       <div class="flex items-center gap-8">
-        <div class="hidden md:flex items-center gap-6 border-r border-zinc-800 pr-6">
+        <div v-if="auth.user?.role === 'staff'" class="hidden md:flex items-center gap-6 border-r border-zinc-800 pr-6">
+          <RouterLink to="/staff-scanner" class="text-[11px] font-black uppercase tracking-widest text-zinc-500 hover:text-white transition-colors" active-class="text-amber-500">Scanner</RouterLink>
+          <RouterLink to="/menu" class="text-[11px] font-black uppercase tracking-widest text-zinc-500 hover:text-white transition-colors" active-class="text-amber-500">Meniu Săptămânal</RouterLink>
+          <RouterLink to="/menu/edit" class="text-[11px] font-black uppercase tracking-widest text-zinc-500 hover:text-white transition-colors" active-class="text-amber-500">Editare Meniu</RouterLink>
+        </div>
+        <div v-else class="hidden md:flex items-center gap-6 border-r border-zinc-800 pr-6">
           <RouterLink to="/home" class="text-[11px] font-black uppercase tracking-widest text-zinc-500 hover:text-white transition-colors" active-class="text-amber-500">
             Calendar
           </RouterLink>
@@ -34,6 +39,7 @@
         </div>
 
         <div class="flex items-center gap-4 text-white">
+          <template v-if="auth.user?.role !== 'staff'">
           <RouterLink to="/stats" class="text-zinc-500 hover:text-amber-500 transition-colors" title="Statistici">
             <i class="bi bi-graph-up text-xl"></i>
           </RouterLink>
@@ -50,6 +56,7 @@
             <i class="bi bi-person-fill"></i>
           </RouterLink>
 
+          </template>
           <button @click="handleLogout" class="bg-zinc-900 hover:bg-red-500/10 hover:text-red-500 p-2.5 rounded-xl transition-all border border-zinc-800">
             <i class="bi bi-box-arrow-right"></i>
           </button>

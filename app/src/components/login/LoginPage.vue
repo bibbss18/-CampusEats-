@@ -47,7 +47,7 @@ function handleNavigation(userData) {
     router.push("/home");
   } else if (userData.role === 'staff') {
     // Salvăm numele pentru interfața de staff dacă există
-    sessionStorage.setItem('staffName', userData.email.split('@')[0]);
+  sessionStorage.setItem('staffName', userData.nume || userData.username);
     router.push("/staff-scanner");
   } else {
     // Default fallback

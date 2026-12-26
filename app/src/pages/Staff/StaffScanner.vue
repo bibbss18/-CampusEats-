@@ -1,5 +1,7 @@
 <template>
-  <div class="min-h-screen bg-zinc-950 text-white p-6 flex flex-col items-center font-inter">
+  <div class="min-h-screen bg-zinc-950 text-white flex flex-col items-center font-inter">
+    <Navbar class="w-full" />
+    <div class="p-6 flex flex-col items-center w-full">
     <header class="w-full max-w-md flex justify-between items-center mb-8">
       <div>
         <h1 class="text-2xl font-black italic text-amber-500 tracking-tighter">SCANNER STAFF</h1>
@@ -37,9 +39,11 @@
       </div>
     </div>
   </div>
+    </div>
 </template>
 
 <script setup>
+import Navbar from '@/components/layout/Navbar.vue';
 import { ref, onMounted, onUnmounted, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { Html5QrcodeScanner } from "html5-qrcode";

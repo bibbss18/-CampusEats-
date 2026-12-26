@@ -10,6 +10,7 @@ import { sequelize } from "./models/index.js";
 import authRoutes from "./routes/auth.js";
 import mealRoutes from "./routes/meals.js";
 import donationRoutes from "./routes/donations.js";
+import menuRoutes from "./routes/menu.js";
 
 const api = express();
 const port = 3000;
@@ -54,6 +55,7 @@ api.get("/health", async (req, res) => {
 api.use("/api/auth", authRoutes);
 api.use("/api/meals", authMiddleware, mealRoutes);
 api.use("/api/donations", authMiddleware, donationRoutes);
+api.use("/api/menu", authMiddleware, menuRoutes);
 
 async function bootstrap() {
   try {
