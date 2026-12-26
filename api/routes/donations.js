@@ -2,6 +2,7 @@ import express from 'express';
 import { Op } from 'sequelize';
 import { Donation, StudentProfile } from '../models/index.js';
 import { broadcast } from '../index.js';
+import { isWeekend, canDonateMeal } from '../lib/donationRules.js';
 
 const router = express.Router();
 
@@ -28,11 +29,27 @@ router.get('/', async (req, res) => {
     }
 });
 
+// Verifică regulile de donare pentru utilizatorul autentificat.
+// Returnează mesajul de eroare sau null dacă donarea e permisă.
+async function donationBlockReason(req, mealType) {
+    if (isWeekend()) return 'Nu poți dona masa în această zi.';
+    const student = await StudentProfile.findByPk(req.user.id);
+    if (!student || !canDonateMeal(student.tipbon, mealType)) {
+        return 'Poți dona doar masa acoperită de cartela ta.';
+    }
+    return null;
+}
+
 router.post('/', async (req, res) => {
     try {
         const { meal_type, status, day_index, thank_you_note } = req.body;
         if (!meal_type || !['available', 'requested'].includes(status)) {
             return res.status(400).json({ error: 'Tipul mesei sau statusul lipsește.' });
+        }
+
+        if (status === 'available') {
+            const blocked = await donationBlockReason(req, meal_type);
+            if (blocked) return res.status(403).json({ error: blocked });
         }
 
         // Donatorul/primitorul e mereu utilizatorul autentificat, nu ce trimite clientul.
@@ -55,6 +72,14 @@ router.put('/:id', async (req, res) => {
     try {
         if (req.body.status !== 'claimed') {
             return res.status(400).json({ error: 'Status invalid.' });
+        }
+
+        // Dacă e îndeplinirea unei cereri, donatorul trebuie să respecte
+        // aceleași reguli: fără weekend, doar masa de pe cartela lui.
+        const target = await Donation.findByPk(req.params.id);
+        if (target?.status === 'requested') {
+            const blocked = await donationBlockReason(req, target.meal_type);
+            if (blocked) return res.status(403).json({ error: blocked });
         }
 
         // Revendicare atomică: update-ul reușește doar dacă masa e încă

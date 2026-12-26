@@ -15,8 +15,8 @@
           <div v-if="hasSubscription" class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-xl">
             <h3 class="text-[10px] font-black mb-4 text-zinc-500 uppercase tracking-widest italic">Oferă o masă</h3>
             <div class="grid grid-cols-2 gap-3 italic font-black">
-              <button @click="handleAction('donate', 'Prânz')" class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 hover:border-pink-500 text-[9px] transition-all uppercase text-pink-500">PRÂNZ</button>
-              <button @click="handleAction('donate', 'Cină')" class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 hover:border-pink-500 text-[9px] transition-all uppercase text-pink-500">CINĂ</button>
+              <button @click="handleAction('donate', 'Prânz')" :disabled="!canDonate('Prânz')" :class="['p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-[9px] transition-all uppercase', canDonate('Prânz') ? 'hover:border-pink-500 text-pink-500' : 'opacity-30 cursor-not-allowed text-zinc-500']">PRÂNZ</button>
+              <button @click="handleAction('donate', 'Cină')" :disabled="!canDonate('Cină')" :class="['p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-[9px] transition-all uppercase', canDonate('Cină') ? 'hover:border-pink-500 text-pink-500' : 'opacity-30 cursor-not-allowed text-zinc-500']">CINĂ</button>
             </div>
           </div>
 
@@ -130,8 +130,31 @@ const checkMealRestriction = (targetType) => {
   return true;
 };
 
+const cleanText = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+// Poți dona doar masa acoperită de cartelă: prânz, cină sau ambele.
+const canDonate = (mealType) => {
+  const tip = cleanText(auth.user?.tipbon);
+  if (!tip || tip === 'none') return false;
+  if (tip === 'ambele') return true;
+  return tip.split('+').map(cleanText).includes(cleanText(mealType));
+};
+
 const handleAction = async (actionType, payload) => {
   const mealType = typeof payload === 'string' ? payload : payload.meal_type;
+
+  // Sâmbătă și duminică nu se donează: meniul vine abia luni.
+  if ((actionType === 'donate' || actionType === 'fulfill') && [0, 6].includes(new Date().getDay())) {
+    Swal.fire({
+      title: 'Nu poți dona masa în această zi',
+      text: 'Donarea se face doar de luni până vineri.',
+      icon: 'info',
+      background: '#09090b',
+      color: '#fff',
+      confirmButtonColor: '#f59e0b'
+    });
+    return;
+  }
   if (!checkMealRestriction(mealType)) return;
 
   let url = 'http://localhost:3000/api/donations';
