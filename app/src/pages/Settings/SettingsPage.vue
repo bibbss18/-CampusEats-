@@ -1,5 +1,6 @@
 <template>
   <div class="min-h-screen bg-zinc-950 text-white p-6 font-inter">
+    <Navbar class="-m-6 mb-6" />
     <h1 class="text-3xl font-black italic text-amber-500 mb-8 uppercase tracking-tighter">Setări</h1>
 
     <div class="space-y-4">
@@ -25,6 +26,7 @@
 </template>
 
 <script setup>
+import Navbar from "@/components/layout/Navbar.vue";
 import { useUiStore } from '@/stores/ui'
 const uiStore = useUiStore()
 </script>

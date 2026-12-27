@@ -1,5 +1,6 @@
 <template>
   <div class="min-h-screen bg-zinc-950 text-white p-6 flex flex-col items-center">
+    <Navbar class="-m-6 mb-6" />
     <div class="w-full max-w-md mb-12">
       <h1 class="text-3xl font-black tracking-tighter italic">
         CODUL MEU <span class="text-amber-500">QR</span>
@@ -36,6 +37,7 @@
 </template>
 
 <script setup>
+import Navbar from "@/components/layout/Navbar.vue";
 import { computed } from "vue";
 import { useAuthStore } from "@/stores/auth";
 

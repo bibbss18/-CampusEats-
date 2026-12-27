@@ -1,13 +1,11 @@
 <template>
   <div class="min-h-screen bg-zinc-950 text-white p-6 font-inter">
+    <Navbar class="-m-6 mb-6" />
     <header class="flex justify-between items-center mb-10">
       <div>
         <h1 class="text-3xl font-black italic text-amber-500 tracking-tighter uppercase">Statistici</h1>
         <p class="text-zinc-500 text-xs font-bold uppercase tracking-widest">Performanța ta în CampusEats</p>
       </div>
-      <RouterLink to="/home" class="p-3 bg-zinc-900 rounded-2xl border border-zinc-800 text-amber-500">
-        <i class="bi bi-house-door-fill"></i>
-      </RouterLink>
     </header>
 
     <div class="grid grid-cols-1 gap-4">
@@ -39,6 +37,7 @@
 </template>
 
 <script setup>
+import Navbar from "@/components/layout/Navbar.vue";
 import { useStatsStore } from '@/stores/stats'
 const statsStore = useStatsStore()
 </script>

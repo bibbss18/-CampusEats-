@@ -1,7 +1,8 @@
 <template>
   <div class="min-h-screen bg-zinc-950 text-white p-6 font-inter">
+    <Navbar class="-m-6 mb-6" />
     <div class="max-w-md mx-auto">
-      <header class="text-center mb-10">
+    <header class="text-center mb-10">
         <div class="w-24 h-24 bg-zinc-900 border-2 border-amber-500 rounded-full mx-auto mb-4 flex items-center justify-center">
           <i class="bi bi-person-fill text-4xl text-amber-500"></i>
         </div>
@@ -29,6 +30,7 @@
 </template>
 
 <script setup>
+import Navbar from "@/components/layout/Navbar.vue";
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
 
