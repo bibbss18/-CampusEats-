@@ -35,7 +35,7 @@
       </div>
       <div class="bg-zinc-900/50 border border-zinc-800 p-4 rounded-2xl text-center">
         <p class="text-[9px] font-black text-zinc-600 uppercase mb-1">Interval Cină</p>
-        <p class="text-xs font-bold text-amber-500/80">19:00 — 20:00</p>
+        <p class="text-xs font-bold text-amber-500/80">18:00 — 20:00</p>
       </div>
     </div>
   </div>
@@ -60,8 +60,8 @@ let scanner = null;
 
 const getMealTypeByTime = () => {
   const hour = new Date().getHours();
-  if (hour >= 10 && hour < 15) return 'Prânz';
-  if (hour >= 19 && hour < 21) return 'Cină'; 
+  if (hour >= 13 && hour < 15) return 'Prânz';
+  if (hour >= 18 && hour < 20) return 'Cină'; 
   return null;
 };
 

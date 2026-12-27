@@ -13,14 +13,6 @@
           </p>
         </div>
         
-        <div class="relative">
-          <input 
-            v-model="search" 
-            type="text" 
-            placeholder="Caută tip masă..." 
-            class="bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2 text-xs focus:border-amber-500 outline-none transition-all"
-          />
-        </div>
       </header>
 
       <div class="bg-zinc-900/50 border border-zinc-800 rounded-[2.5rem] p-8 shadow-2xl overflow-x-auto">
@@ -87,9 +79,6 @@
         <span class="flex items-center gap-1.5"><i class="bi bi-star-fill text-amber-500"></i> Revendicată de la altcineva</span>
         <span class="flex items-center gap-1.5"><i class="bi bi-clock text-amber-500"></i> Comandă weekend, în așteptarea plății</span>
       </div>
-      <footer v-if="!hasAvailableMeals && search" class="mt-6 text-center text-zinc-600 text-[10px] uppercase font-bold tracking-widest">
-        Nicio masă găsită pentru filtrul: "{{ search }}"
-      </footer>
     </main>
   </div>
 </template>
@@ -118,13 +107,6 @@ const weekendMeals = [
   { key: 'pranz_duminica', label: 'Prânz Dum.' }
 ];
 
-const filteredMeals = computed(() => {
-  return donations.value.filter(m => m.meal_type.toLowerCase().includes(search.value.toLowerCase()))
-})
-
-const todayMealsCount = computed(() => filteredMeals.value.length)
-const hasAvailableMeals = computed(() => todayMealsCount.value > 0)
-
 const selectedDayName = computed(() => {
   return calendarStore.selectedDate.toLocaleDateString('ro-RO', { weekday: 'long' })
 })
@@ -136,16 +118,6 @@ const isWeekend = computed(() => {
 
 watch(() => calendarStore.selectedDate, () => {
   refreshAllData();
-})
-
-watch(search, (newVal) => {
-  console.log(`Utilizatorul caută: ${newVal}`);
-})
-
-watch(todayMealsCount, (newCount) => {
-  if (newCount === 0 && search.value !== '') {
-    console.warn("Nu mai sunt mese disponibile pentru această căutare!");
-  }
 })
 
 const offsetZile = computed(() => {
