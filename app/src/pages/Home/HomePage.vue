@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-zinc-950 text-white font-inter">
+  <div class="min-h-screen bg-zinc-950 text-white cell.dayNumberont-inter">
     <Navbar />
    
     <main v-if="auth.user" class="max-w-6xl mx-auto p-6">
@@ -24,36 +24,56 @@
       </header>
 
       <div class="bg-zinc-900/50 border border-zinc-800 rounded-[2.5rem] p-8 shadow-2xl overflow-x-auto">
-        <div class="grid grid-cols-5 gap-4 min-w-[850px]">
-          <div v-for="day in ['Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri']" :key="day"
+        <div class="grid grid-cols-6 gap-4 min-w-[1020px]">
+          <div v-for="day in ['Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Weekend']" :key="day"
                class="text-[10px] font-black uppercase text-zinc-600 mb-4 tracking-widest text-center italic">
             {{ day }}
           </div>
          
           <div v-for="empty in offsetZile" :key="'empty-' + empty"></div>
 
-          <div v-for="dateObj in zileLucratoare" :key="dateObj.dayNumber"
-               @click="calendarStore.setSelectedDate(new Date(2026, new Date().getMonth(), dateObj.dayNumber))"
+          <template v-for="cell in calendarCells" :key="cell.key">
+          <div v-if="cell.type === 'weekend'"
+               class="bg-zinc-950 border border-zinc-800/50 rounded-3xl p-4 min-h-[140px] flex flex-col justify-between transition-all hover:border-zinc-700">
+            <div class="flex justify-between items-start mb-2">
+              <span class="text-[9px] font-black uppercase tracking-tighter text-zinc-800">Weekend</span>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <button v-for="meal in weekendMeals" :key="meal.key" type="button"
+                      @click="toggleWeekendMeal(cell.weekStart, meal.key)"
+                      :disabled="!cell.selectable || weekendSaving"
+                      class="flex items-center justify-between bg-zinc-900/40 px-2.5 py-1.5 rounded-xl border border-zinc-800/30 text-left disabled:cursor-not-allowed">
+                <span class="text-[9px] font-black uppercase italic whitespace-nowrap"
+                      :class="weekendStatus(cell.weekStart, meal.key) ? 'text-zinc-300' : 'text-zinc-600'">{{ meal.label }}</span>
+                <div :class="['w-6 h-6 rounded-lg flex items-center justify-center shrink-0', weekendClasses(cell.weekStart, meal.key)]">
+                  <i :class="['text-[12px]', weekendIcon(cell.weekStart, meal.key)]"></i>
+                </div>
+              </button>
+            </div>
+          </div>
+          <div v-else
+               @click="calendarStore.setSelectedDate(new Date(2026, new Date().getMonth(), cell.dayNumber))"
                class="bg-zinc-950 border border-zinc-800/50 rounded-3xl p-4 min-h-[140px] flex flex-col justify-between transition-all hover:border-zinc-700 cursor-pointer"
-               :class="{'border-amber-500 shadow-[0_0_20px_rgba(245,158,11,0.15)]': isToday(dateObj.dayNumber)}">
+               :class="{'border-amber-500 shadow-[0_0_20px_rgba(245,158,11,0.15)]': isToday(cell.dayNumber)}">
            
             <div class="flex justify-between items-start mb-4">
-              <span class="text-[9px] font-black uppercase tracking-tighter" :class="isToday(dateObj.dayNumber) ? 'text-amber-500' : 'text-zinc-800'">
-                Ziua {{ dateObj.dayNumber }}
+              <span class="text-[9px] font-black uppercase tracking-tighter" :class="isToday(cell.dayNumber) ? 'text-amber-500' : 'text-zinc-800'">
+                Ziua {{ cell.dayNumber }}
               </span>
-              <span v-if="isToday(dateObj.dayNumber)" class="text-[7px] bg-amber-500 text-black px-2 py-0.5 rounded-full font-black uppercase">Azi</span>
+              <span v-if="isToday(cell.dayNumber)" class="text-[7px] bg-amber-500 text-black px-2 py-0.5 rounded-full font-black uppercase">Azi</span>
             </div>
 
             <div class="flex flex-col gap-2.5">
-              <div v-for="masaType in getMeseForDay(dateObj.dayNumber - 1)" :key="masaType"
+              <div v-for="masaType in getMeseForDay(cell.dayNumber - 1)" :key="masaType"
                    class="flex items-center justify-between bg-zinc-900/40 p-2.5 rounded-2xl border border-zinc-800/30">
                 <span class="text-[9px] font-black text-zinc-500 uppercase italic">{{ masaType }}</span>
-                <div :class="['w-8 h-8 rounded-xl flex items-center justify-center', getStatusClasses(dateObj.dayNumber - 1, masaType)]">
-                  <i :class="['text-[12px]', getStatusIcon(dateObj.dayNumber - 1, masaType)]"></i>
+                <div :class="['w-8 h-8 rounded-xl flex items-center justify-center', getStatusClasses(cell.dayNumber - 1, masaType)]">
+                  <i :class="['text-[12px]', getStatusIcon(cell.dayNumber - 1, masaType)]"></i>
                 </div>
               </div>
             </div>
           </div>
+          </template>
         </div>
       </div>
       
@@ -79,6 +99,13 @@ const calendarStore = useCalendarStore();
 const logs = ref([]);
 const donations = ref([]);
 const search = ref('');
+const weekendOrders = ref([]);
+const weekendSaving = ref(false);
+const weekendMeals = [
+  { key: 'pranz_sambata', label: 'Prânz Sâm.' },
+  { key: 'cina_sambata', label: 'Cină Sâm.' },
+  { key: 'pranz_duminica', label: 'Prânz Dum.' }
+];
 
 const filteredMeals = computed(() => {
   return donations.value.filter(m => m.meal_type.toLowerCase().includes(search.value.toLowerCase()))
@@ -134,6 +161,63 @@ const zileLucratoare = computed(() => {
   return zile;
 });
 
+const formatDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const calendarCells = computed(() => {
+  const an = 2026;
+  const luna = new Date().getMonth();
+  const cells = [];
+  for (const z of zileLucratoare.value) {
+    cells.push({ type: 'day', key: 'day-' + z.dayNumber, dayNumber: z.dayNumber });
+    const data = new Date(an, luna, z.dayNumber);
+    if (data.getDay() === 5) {
+      const monday = new Date(an, luna, z.dayNumber - 4);
+      const friday = new Date(an, luna, z.dayNumber);
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      cells.push({ type: 'weekend', key: 'weekend-' + z.dayNumber, weekStart: formatDate(monday), selectable: friday >= today });
+    }
+  }
+  return cells;
+});
+
+const weekendStatus = (weekStart, mealKey) =>
+  weekendOrders.value.find(o => o.week_start === weekStart && o.meal_key === mealKey)?.status || null;
+
+const weekendClasses = (weekStart, mealKey) => {
+  const st = weekendStatus(weekStart, mealKey);
+  if (st === 'paid' || st === 'picked') return 'bg-green-500 text-black';
+  if (st === 'ordered') return 'bg-amber-500/10 text-amber-500 border border-amber-500/30';
+  return 'bg-zinc-900 text-zinc-800';
+};
+
+const weekendIcon = (weekStart, mealKey) => {
+  const st = weekendStatus(weekStart, mealKey);
+  if (st === 'paid' || st === 'picked') return 'bi bi-check-lg';
+  if (st === 'ordered') return 'bi bi-clock';
+  return '';
+};
+
+const toggleWeekendMeal = async (weekStart, mealKey) => {
+  const st = weekendStatus(weekStart, mealKey);
+  if (st && st !== 'ordered') return;
+  weekendSaving.value = true;
+  try {
+    const res = await apiFetch('http://localhost:3000/api/weekend-orders/me', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ week_start: weekStart, meal_key: mealKey, selected: !st })
+    });
+    if (res.ok) {
+      const updated = await res.json();
+      weekendOrders.value = [...weekendOrders.value.filter(o => o.week_start !== weekStart), ...updated];
+    }
+  } catch (err) {
+    console.error('Eroare comandă weekend:', err);
+  } finally {
+    weekendSaving.value = false;
+  }
+};
+
 const isToday = (day) => {
   const azi = new Date();
   return azi.getDate() === day && azi.getMonth() === new Date().getMonth() && azi.getFullYear() === 2026;
@@ -162,12 +246,14 @@ const getMeseForDay = (dayIndex) => {
 const refreshAllData = async () => {
   if (!auth.user?.id) return;
   try {
-    const [logsRes, donsRes] = await Promise.all([
+    const [logsRes, donsRes, weekendRes] = await Promise.all([
       apiFetch(`http://localhost:3000/api/meals/logs?user_id=${auth.user.id}`),
-      apiFetch('http://localhost:3000/api/donations')
+      apiFetch('http://localhost:3000/api/donations'),
+      apiFetch('http://localhost:3000/api/weekend-orders/me')
     ]);
     if (logsRes.ok) logs.value = await logsRes.json();
     if (donsRes.ok) donations.value = await donsRes.json();
+    if (weekendRes.ok) weekendOrders.value = await weekendRes.json();
   } catch (err) {
     console.error('Eroare refresh data:', err);
   }
