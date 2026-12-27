@@ -22,3 +22,24 @@ export function canDonateMeal(tipbon, mealType) {
     if (tip === 'ambele') return true;
     return tip.split('+').map(cleanText).includes(meal);
 }
+
+// Data de azi în fusul cantinei, ca YYYY-MM-DD.
+export function todayBucharest() {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(new Date());
+}
+
+// Validare dată de masă donată din timp: luni–vineri, nu în trecut,
+// cel mult până vineri săptămâna viitoare.
+export function mealDateBlockReason(mealDate) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(mealDate || '')) return 'Data mesei lipsește.';
+    const date = new Date(mealDate + 'T12:00:00Z');
+    const dow = date.getUTCDay();
+    if (dow === 0 || dow === 6) return 'Mesele de weekend nu se donează.';
+    const today = todayBucharest();
+    if (mealDate < today) return 'Nu poți dona o masă dintr-o zi trecută.';
+    const t = new Date(today + 'T12:00:00Z');
+    const monday = new Date(t); monday.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7));
+    const limit = new Date(monday); limit.setUTCDate(monday.getUTCDate() + 11); // vineri săptămâna viitoare
+    if (date > limit) return 'Poți dona cel mult până vineri săptămâna viitoare.';
+    return null;
+}

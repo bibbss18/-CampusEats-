@@ -64,19 +64,29 @@
             </div>
 
             <div class="flex flex-col gap-2.5">
-              <div v-for="masaType in getMeseForDay(cell.dayNumber - 1)" :key="masaType"
-                   class="flex items-center justify-between bg-zinc-900/40 p-2.5 rounded-2xl border border-zinc-800/30">
+              <button v-for="masaType in getMeseForDay(cell.dayNumber - 1)" :key="masaType" type="button"
+                   @click.stop="toggleDonate(cell.dayNumber, masaType)"
+                   title="Apasă pentru a dona masa din timp"
+                   class="flex items-center justify-between bg-zinc-900/40 p-2.5 rounded-2xl border border-zinc-800/30 text-left">
                 <span class="text-[9px] font-black text-zinc-500 uppercase italic">{{ masaType }}</span>
                 <div :class="['w-8 h-8 rounded-xl flex items-center justify-center', getStatusClasses(cell.dayNumber - 1, masaType)]">
                   <i :class="['text-[12px]', getStatusIcon(cell.dayNumber - 1, masaType)]"></i>
                 </div>
-              </div>
+              </button>
             </div>
           </div>
           </template>
         </div>
       </div>
       
+      <div class="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[9px] font-black uppercase tracking-widest text-zinc-500">
+        <span class="flex items-center gap-1.5"><i class="bi bi-check-lg text-emerald-500"></i> Folosită</span>
+        <span class="flex items-center gap-1.5"><i class="bi bi-x-lg text-red-500"></i> Nerevendicată</span>
+        <span class="flex items-center gap-1.5"><i class="bi bi-heart-fill text-pink-500"></i> Donată</span>
+        <span class="flex items-center gap-1.5"><i class="bi bi-heart text-pink-500"></i> Donată, în așteptarea revendicării</span>
+        <span class="flex items-center gap-1.5"><i class="bi bi-star-fill text-amber-500"></i> Revendicată de la altcineva</span>
+        <span class="flex items-center gap-1.5"><i class="bi bi-clock text-amber-500"></i> Comandă weekend, în așteptarea plății</span>
+      </div>
       <footer v-if="!hasAvailableMeals && search" class="mt-6 text-center text-zinc-600 text-[10px] uppercase font-bold tracking-widest">
         Nicio masă găsită pentru filtrul: "{{ search }}"
       </footer>
@@ -91,6 +101,7 @@ import { useAuthStore } from "@/stores/auth";
 import { useRequestsStore } from '@/stores/requests';
 import { useCalendarStore } from '@/stores/calendar';
 import { apiFetch } from '@/lib/api.js';
+import Swal from 'sweetalert2';
 
 const auth = useAuthStore();
 const requestsStore = useRequestsStore();
@@ -268,13 +279,57 @@ onMounted(() => {
   };
 });
 
+const swalBase = { background: '#09090b', color: '#fff', confirmButtonColor: '#f59e0b' };
+
+const toggleDonate = async (dayNumber, masaType) => {
+  const date = new Date(2026, new Date().getMonth(), dayNumber);
+  const mealDate = formatDate(date);
+  const existing = donations.value.find(d => d.meal_date === mealDate && cleanText(d.meal_type) === cleanText(masaType) && d.donor_id === auth.user.id);
+  const label = date.toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' });
+  try {
+    if (existing) {
+      if (existing.status !== 'available') {
+        await Swal.fire({ title: 'Masă revendicată', text: 'Masa a fost deja revendicată și nu mai poate fi anulată.', icon: 'info', ...swalBase });
+        return;
+      }
+      const confirm = await Swal.fire({ title: 'Anulezi donarea?', text: `Masa (${masaType}) de ${label} nu va mai fi disponibilă pentru alți studenți.`, icon: 'question', showCancelButton: true, confirmButtonText: 'Da, anulează', cancelButtonText: 'Nu', ...swalBase });
+      if (!confirm.isConfirmed) return;
+      const res = await apiFetch(`http://localhost:3000/api/donations/${existing.id}`, { method: 'DELETE' });
+      if (!res.ok) { const d = await res.json().catch(() => ({})); await Swal.fire({ title: d.error || 'Eroare la anulare', icon: 'error', ...swalBase }); }
+      else await Swal.fire({ title: 'Donare anulată', icon: 'success', timer: 1500, showConfirmButton: false, ...swalBase });
+    } else {
+      // Verificare înainte de întrebare: dacă donarea nu e posibilă azi
+      // pentru ziua aleasă, spunem direct motivul, fără confirmare.
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const mealDay = new Date(date); mealDay.setHours(0, 0, 0, 0);
+      const tip = cleanText(auth.user?.tipbon);
+      const cartelaOk = tip === 'ambele' || tip.split('+').map(cleanText).includes(cleanText(masaType));
+      const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+      const limit = new Date(monday); limit.setDate(monday.getDate() + 11);
+      let blocked = null;
+      if ([0, 6].includes(today.getDay())) blocked = { title: 'Nu poți dona masa în această zi', text: 'Donarea se face doar de luni până vineri.' };
+      else if (mealDay < today) blocked = { title: 'Zi trecută', text: 'Nu poți dona o masă dintr-o zi trecută.' };
+      else if (mealDay > limit) blocked = { title: 'Prea devreme', text: 'Poți dona cel mult până vineri săptămâna viitoare.' };
+      else if (!cartelaOk) blocked = { title: 'Masă neacoperită de cartelă', text: 'Poți dona doar masa acoperită de cartela ta.' };
+      if (blocked) { await Swal.fire({ ...blocked, icon: 'info', ...swalBase }); return; }
+      const confirm = await Swal.fire({ title: 'Donezi masa din timp?', text: `Masa (${masaType}) de ${label} va fi disponibilă pentru alți studenți.`, icon: 'question', showCancelButton: true, confirmButtonText: 'Da, donează', cancelButtonText: 'Nu', ...swalBase });
+      if (!confirm.isConfirmed) return;
+      const res = await apiFetch('http://localhost:3000/api/donations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meal_type: masaType, status: 'available', meal_date: mealDate, day_index: (date.getDay() + 6) % 7 }) });
+      if (!res.ok) { const d = await res.json().catch(() => ({})); await Swal.fire({ title: d.error || 'Eroare la donare', icon: 'error', ...swalBase }); }
+      else await Swal.fire({ title: 'Masă donată din timp', text: `${masaType} • ${label}`, icon: 'success', timer: 1800, showConfirmButton: false, ...swalBase });
+    }
+    refreshAllData();
+  } catch (err) { console.error('Eroare donare din timp:', err); }
+};
+
 const getStatus = (dayIndex, type) => {
   const typeClean = cleanText(type);
   const me = auth.user.id;
   const currentDayInGrid = dayIndex + 1;
   const todayDate = new Date().getDate();
 
-  const asDonor = donations.value.find(d => d.day_index === dayIndex && cleanText(d.meal_type) === typeClean && d.donor_id === me);
+  const mealDate = formatDate(new Date(2026, new Date().getMonth(), dayIndex + 1));
+  const asDonor = donations.value.find(d => d.meal_date === mealDate && cleanText(d.meal_type) === typeClean && d.donor_id === me);
   if (asDonor) return asDonor.status === 'completed' ? 'donated_done' : 'donated_pending';
 
   const asReceiver = donations.value.find(d => d.day_index === dayIndex && cleanText(d.meal_type) === typeClean && d.receiver_id === me);

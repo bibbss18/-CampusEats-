@@ -2,7 +2,7 @@ import express from 'express';
 import { Op } from 'sequelize';
 import { Donation, StudentProfile } from '../models/index.js';
 import { broadcast } from '../index.js';
-import { isWeekend, canDonateMeal } from '../lib/donationRules.js';
+import { isWeekend, canDonateMeal, mealDateBlockReason, todayBucharest, cleanText } from '../lib/donationRules.js';
 
 const router = express.Router();
 
@@ -43,13 +43,18 @@ async function donationBlockReason(req, mealType) {
 router.post('/', async (req, res) => {
     try {
         const { meal_type, status, day_index, thank_you_note } = req.body;
+        const meal_date = req.body.meal_date || todayBucharest();
         if (!meal_type || !['available', 'requested'].includes(status)) {
             return res.status(400).json({ error: 'Tipul mesei sau statusul lipsește.' });
         }
 
         if (status === 'available') {
-            const blocked = await donationBlockReason(req, meal_type);
+            const blocked = await donationBlockReason(req, meal_type) || mealDateBlockReason(meal_date);
             if (blocked) return res.status(403).json({ error: blocked });
+            const duplicate = await Donation.findOne({ where: { donor_id: req.user.id, meal_date, status: ['available', 'claimed'] } });
+            if (duplicate && cleanText(duplicate.meal_type) === cleanText(meal_type)) {
+                return res.status(409).json({ error: 'Ai donat deja această masă pentru ziua respectivă.' });
+            }
         }
 
         // Donatorul/primitorul e mereu utilizatorul autentificat, nu ce trimite clientul.
@@ -57,6 +62,7 @@ router.post('/', async (req, res) => {
             meal_type,
             status,
             day_index,
+            meal_date,
             thank_you_note,
             donor_id: status === 'available' ? req.user.id : null,
             receiver_id: status === 'requested' ? req.user.id : null
