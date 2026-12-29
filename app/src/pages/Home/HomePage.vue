@@ -304,11 +304,11 @@ const getStatus = (dayIndex, type) => {
   const asDonor = donations.value.find(d => d.meal_date === mealDate && cleanText(d.meal_type) === typeClean && d.donor_id === me);
   if (asDonor) return asDonor.status === 'completed' ? 'donated_done' : 'donated_pending';
 
-  const asReceiver = donations.value.find(d => d.day_index === dayIndex && cleanText(d.meal_type) === typeClean && d.receiver_id === me);
-  if (asReceiver) {
-    const scanned = logs.value.find(l => new Date(l.createdAt).getDate() === currentDayInGrid && cleanText(l.meal_type) === typeClean);
-    return scanned ? 'claimed_done' : 'claimed_pending';
-  }
+  const asReceiver = donations.value.find(d => d.meal_date === mealDate && cleanText(d.meal_type) === typeClean && d.receiver_id === me);
+if (asReceiver) {
+  const scanned = logs.value.find(l => formatDate(new Date(l.createdAt)) === mealDate && cleanText(l.meal_type) === typeClean);
+  return scanned ? 'claimed_done' : 'claimed_pending';
+}
 
   const hasEaten = logs.value.find(l => new Date(l.createdAt).getDate() === currentDayInGrid && cleanText(l.meal_type) === typeClean);
   if (hasEaten) return 'consumed';

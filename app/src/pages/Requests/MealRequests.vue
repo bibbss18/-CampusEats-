@@ -93,16 +93,17 @@ import Swal from 'sweetalert2';
 
 const auth = useAuthStore();
 const donations = ref([]);
-const selectedDonateDate = ref(new Date().toISOString().slice(0, 10));
+const localDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const selectedDonateDate = ref(localDate(new Date()));
 const donateDays = computed(() => {
   const days = []; const today = new Date(); today.setHours(0,0,0,0);
   const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
   for (let i = 0; i < 12; i++) {
     const d = new Date(monday); d.setDate(monday.getDate() + i);
     if ([0,6].includes(d.getDay()) || d < today) continue;
-    const value = d.toISOString().slice(0,10);
+    const value = localDate(d);
     const label = d.toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' });
-    days.push({ value, label: value === today.toISOString().slice(0,10) ? 'Azi' : label });
+    days.push({ value, label: value === localDate(today) ? 'Azi' : label });
   }
   return days;
 });
@@ -125,7 +126,7 @@ const donateWholeWeek = async () => {
   const days = [];
   for (let i = 0; i < 5; i++) {
     const d = new Date(monday); d.setDate(monday.getDate() + i);
-    if (d >= today) days.push(d.toISOString().slice(0, 10));
+    if (d >= today) days.push(localDate(d));
   }
   const confirm = await Swal.fire({
     title: 'Donezi toată săptămâna?',
@@ -226,7 +227,7 @@ const handleAction = async (actionType, payload) => {
   if (actionType === 'donate' || actionType === 'request') {
     body = {
       meal_type: mealType,
-      meal_date: actionType === 'donate' ? selectedDonateDate.value : new Date().toISOString().slice(0, 10),
+      meal_date: actionType === 'donate' ? selectedDonateDate.value : localDate(new Date()),
       status: actionType === 'donate' ? 'available' : 'requested',
       ...(actionType === 'donate'
         ? { donor_id: auth.user.id }

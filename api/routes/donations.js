@@ -51,10 +51,10 @@ router.post('/', async (req, res) => {
         if (status === 'available') {
             const blocked = await donationBlockReason(req, meal_type) || mealDateBlockReason(meal_date);
             if (blocked) return res.status(403).json({ error: blocked });
-            const duplicate = await Donation.findOne({ where: { donor_id: req.user.id, meal_date, status: ['available', 'claimed'] } });
-            if (duplicate && cleanText(duplicate.meal_type) === cleanText(meal_type)) {
-                return res.status(409).json({ error: 'Ai donat deja această masă pentru ziua respectivă.' });
-            }
+            const sameDay = await Donation.findAll({ where: { donor_id: req.user.id, meal_date, status: ['available', 'claimed'] } });
+            if (sameDay.some(d => cleanText(d.meal_type) === cleanText(meal_type))) {
+            return res.status(409).json({ error: 'Ai donat deja această masă pentru ziua respectivă.' });
+}
         }
 
         // Donatorul/primitorul e mereu utilizatorul autentificat, nu ce trimite clientul.
