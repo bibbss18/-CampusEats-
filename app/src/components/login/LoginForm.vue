@@ -35,6 +35,7 @@
 <script setup>
 import { ref } from 'vue';
 import { useAuthStore } from "@/stores/auth";
+import Swal from 'sweetalert2';
 
 const emit = defineEmits(['login-success']);
 const auth = useAuthStore();
@@ -52,11 +53,27 @@ async function handleLogin() {
     if (result.success) {
       emit('login-success', auth.user);
     } else {
-      alert(result.error || "ID sau PIN incorect!");
+      Swal.fire({
+  icon: 'error',
+  title: 'Date incorecte',
+  text: result.error || 'ID sau PIN incorect!',
+  background: '#09090b',
+  color: '#fff',
+  confirmButtonColor: '#f59e0b',
+  confirmButtonText: 'Încearcă din nou'
+});
     }
   } catch (err) {
     console.error("Eroare Login:", err);
-    alert("Nu s-a putut contacta serverul.");
+    Swal.fire({
+  icon: 'error',
+  title: 'Eroare',
+  text: 'Nu s-a putut contacta serverul.',
+  background: '#09090b',
+  color: '#fff',
+  confirmButtonColor: '#f59e0b',
+  confirmButtonText: 'În regulă'
+});
   } finally {
     loading.value = false;
   }
